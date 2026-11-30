@@ -1,6 +1,10 @@
 package otelexport
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -82,4 +86,33 @@ var _ = Describe("Exporter.Emit", func() {
 		s := sr.Ended()[0]
 		Expect(s.Parent().IsValid()).To(BeFalse())
 	})
+})
+
+var _ = Describe("New", func() {
+	// otlptracehttp >= 1.45 uses a WithEndpointURL path verbatim, so a bare
+	// collector URL would post to "/" instead of the OTLP traces path.
+	DescribeTable("posts spans to the OTLP traces path",
+		func(suffix, wantPath string, asURL bool) {
+			paths := make(chan string, 4)
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				paths <- r.URL.Path
+			}))
+			DeferCleanup(srv.Close)
+
+			endpoint := strings.TrimPrefix(srv.URL, "http://") + suffix
+			if asURL {
+				endpoint = srv.URL + suffix
+			}
+			e, err := New(context.Background(), Config{Endpoint: endpoint, Insecure: true})
+			Expect(err).NotTo(HaveOccurred())
+			e.Emit(telemetry.Event{TimestampUnixMs: 1_000, DurationMs: 10, Provider: "ollama", Model: "llama3", Status: 200})
+			Expect(e.Shutdown(context.Background())).To(Succeed())
+
+			Expect(paths).To(Receive(Equal(wantPath)))
+		},
+		Entry("host:port", "", "/v1/traces", false),
+		Entry("URL without a path", "", "/v1/traces", true),
+		Entry("URL with a bare slash", "/", "/v1/traces", true),
+		Entry("URL with an explicit path", "/otlp/v1/traces", "/otlp/v1/traces", true),
+	)
 })
