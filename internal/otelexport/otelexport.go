@@ -12,6 +12,7 @@ package otelexport
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -52,7 +53,7 @@ func New(ctx context.Context, cfg Config) (*Exporter, error) {
 	opts := []otlptracehttp.Option{}
 	if cfg.Endpoint != "" {
 		if strings.Contains(cfg.Endpoint, "://") {
-			opts = append(opts, otlptracehttp.WithEndpointURL(cfg.Endpoint))
+			opts = append(opts, otlptracehttp.WithEndpointURL(tracesURL(cfg.Endpoint)))
 		} else {
 			opts = append(opts, otlptracehttp.WithEndpoint(cfg.Endpoint))
 		}
@@ -86,6 +87,18 @@ func New(ctx context.Context, cfg Config) (*Exporter, error) {
 		sdktrace.WithResource(res),
 	)
 	return &Exporter{tp: tp, tracer: tp.Tracer("inferenced")}, nil
+}
+
+// tracesURL gives a pathless collector URL the OTLP traces path. Since
+// otlptracehttp 1.45 WithEndpointURL uses the path verbatim, so
+// "http://collector:4318" would post to "/". Explicit paths are kept.
+func tracesURL(endpoint string) string {
+	u, err := url.Parse(endpoint)
+	if err != nil || (u.Path != "" && u.Path != "/") {
+		return endpoint // a parse error surfaces from otlptracehttp.New
+	}
+	u.Path = "/v1/traces"
+	return u.String()
 }
 
 // Emit exports one span for the event. It implements telemetry.Sink and is safe
