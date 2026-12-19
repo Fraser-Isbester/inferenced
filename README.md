@@ -198,7 +198,7 @@ With `action: warn`, nothing is enforced — every block/downgrade intent is log
 
 ## Dashboard
 
-`inferenced ui` serves a read-only local dashboard (default `http://127.0.0.1:8788`) that reads the SQLite ledger directly — run it alongside `inferenced serve`:
+`inferenced ui` serves a local web dashboard (default `http://127.0.0.1:8788`) that reads the SQLite ledger directly and lets you edit enforcement rules — run it alongside `inferenced serve`:
 
 ```bash
 inferenced ui            # then open http://127.0.0.1:8788
@@ -261,7 +261,6 @@ task run -- serve --port=8766
 - Telemetry control plane: ingest events, aggregate spend, push policy/config down to each gateway.
 - Transparent interception: JAMF-pushed binary + local DNS map (no per-user `*_BASE_URL` env override).
 - Productivity signals: correlate AI usage with commits / PRs.
-- Local web dashboard (`inferenced ui`): realtime telemetry, spend, and editable config.
 
 ## License
 
