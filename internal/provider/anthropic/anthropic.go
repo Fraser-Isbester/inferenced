@@ -80,13 +80,22 @@ type anthMessage struct {
 	Content json.RawMessage `json:"content"`
 }
 
+// countTokensSuffix is the path of Anthropic's token-counting endpoint, which
+// is free to call.
+const countTokensSuffix = "/v1/messages/count_tokens"
+
 // ParseRequest extracts request metadata from the raw request body. Malformed
 // JSON yields a zero-value RequestInfo rather than an error. Anthropic carries
-// the model in the body, so the request is unused.
-func (anthropicProvider) ParseRequest(_ *http.Request, body []byte) provider.RequestInfo {
+// the model in the body; the request is only consulted for its path.
+func (anthropicProvider) ParseRequest(r *http.Request, body []byte) provider.RequestInfo {
 	var req messagesRequest
 	if err := json.Unmarshal(body, &req); err != nil {
 		return provider.RequestInfo{}
+	}
+	if r != nil && r.URL != nil && strings.HasSuffix(r.URL.Path, countTokensSuffix) {
+		// Token counting is free and its response carries no usage, so report
+		// the model but no input estimate: the call is recorded at $0.
+		return provider.RequestInfo{Model: req.Model}
 	}
 
 	textLen := contentTextLen(req.System)

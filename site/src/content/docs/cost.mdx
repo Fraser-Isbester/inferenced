@@ -10,7 +10,8 @@ cost = input tokens × input price + output tokens × output price
 ```
 
 Token counts come from the provider's response. When it reports none, they are estimated at four
-characters to a token and the record is marked approximate. Failed requests are recorded at $0.
+characters to a token and the record is marked approximate. Failed requests are recorded at $0, and
+so are calls to Anthropic's free `count_tokens`.
 
 ## Known inaccuracies
 
@@ -20,8 +21,6 @@ The result is an estimate and will differ from your bill.
   them. Agents such as Claude Code send most of their context from the cache, so **the true cost can
   be much higher than the one shown**. OpenAI counts cached tokens as ordinary input, so there the
   estimate is too high instead.
-- **Token-counting calls are priced.** Anthropic's `count_tokens` is free, but is recorded with the
-  estimated cost of its input.
 - **Discounts and plans are unknown.** On a subscription, the cost is what the same tokens would be
   at the listed price.
 
