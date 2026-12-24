@@ -2,28 +2,25 @@
 import Entry from "labs/theme/Entry.astro";
 import { getImage, Image } from "astro:assets";
 import dashboard from "../assets/dashboard.png";
+import phone from "../assets/dashboard-phone.png";
 
-const card = await getImage({ src: dashboard, width: 1200, format: "jpg" });
+const card = await getImage({ src: dashboard, width: 1200, format: "png" });
+const alt =
+  "The inferenced dashboard. One developer has spent $23 of a $25 daily limit and is being moved to a cheaper model; the team is at 25% of its monthly limit.";
 ---
 
-<Entry title="Track and limit what coding agents spend." install="brew install --cask fraser-isbester/tap/inferenced" image={card.src}>
+<Entry
+  title="Track and limit what coding agents spend."
+  install="brew install --cask fraser-isbester/tap/inferenced"
+  image={card.src}
+>
   <p>
-    inferenced is a local gateway between your coding agents and the model APIs. It estimates the cost
-    of each request, and can switch to a cheaper model or block requests at a limit you set.
+    inferenced is a local gateway between your coding agents and the model APIs. It estimates the cost of each request,
+    and can switch to a cheaper model or block requests at a limit you set.
   </p>
-  <figure slot="picture">
-    <figcaption>The dashboard, <code>inferenced ui</code>, running with sample data.</figcaption>
-    <Image
-      src={dashboard}
-      widths={[720, 1200, 2400]}
-      sizes="(max-width: 90rem) 92vw, 90rem"
-      loading="eager"
-      alt="The inferenced dashboard. One developer has spent $23 of a $25 daily limit and is being moved to a cheaper model; the team is at 25% of its monthly limit. Below are the pull requests the agents opened and the spend for each model."
-    />
-  </figure>
+  <Fragment slot="picture">
+    <Image class="wide" src={dashboard} widths={[1152, 2304]} sizes="(max-width: 74rem) 95vw, 72rem" loading="eager" alt={alt} />
+    <Image class="narrow" src={phone} widths={[480, 960]} sizes="95vw" loading="eager" alt={alt} />
+  </Fragment>
+  <Fragment slot="caption"><code>inferenced ui</code>, the dashboard, with sample data.</Fragment>
 </Entry>
-
-<style>
-  figure { max-width: 90rem; margin: 0 auto; }
-  figcaption { margin-bottom: 0.75rem; color: #d5e5e3; font-size: 0.9375rem; }
-</style>

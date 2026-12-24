@@ -3,6 +3,9 @@ title: Get started
 description: Install inferenced, connect an agent and check spend.
 ---
 
+import { Code } from "@astrojs/starlight/components";
+import spend from "../../assets/spend.txt?raw";
+
 inferenced is one binary. Your agent talks to it instead of the model API; it forwards each request
 with your own key and records what came back. No account is needed.
 
@@ -46,26 +49,7 @@ Other agents and APIs are on [Connect a client](../clients/).
 inferenced spend --period day
 ```
 
-```text
-inferenced spend  period: day (since 2026-12-23 00:00)
-
-By developer
-  DEVELOPER   COST      REQUESTS
-  maya        $23.0875  150
-
-By team
-  TEAM      COST      REQUESTS
-  platform  $23.0875  150
-
-By model
-  MODEL              COST      REQUESTS
-  claude-opus-4-5    $19.7725  64
-  claude-sonnet-4-5  $2.8202   44
-  gpt-4o             $0.3139   14
-  claude-haiku-4-5   $0.1809   28
-
-TOTAL  $23.0875  150 requests
-```
+<Code code={spend} lang="text" />
 
 This is real output from sample data. `inferenced ui` shows spend [in a browser](../dashboard/).
 

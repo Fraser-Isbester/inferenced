@@ -11,8 +11,8 @@ It reads the ledger directly, so it works whether or not the gateway is running.
 
 ![The dashboard, with one developer near a daily limit, recent pull requests and commits, and spend by model](../../assets/dashboard.png)
 
-A screenshot of the running dashboard with sample data. The people, requests and pull requests are
-made up.
+The screenshots here are of the running dashboard with sample data. The people, requests and pull
+requests are made up.
 
 - **Users and teams** shows spend against each limit. The mark on the bar is where downgrading
   starts and its end is where blocking starts. Click a row to set or remove a limit.
@@ -22,6 +22,10 @@ made up.
 - **Live requests** updates every second. Click one to see [what was recorded](../records/).
 
 ## Editing limits
+
+Click a user or team to edit its limit.
+
+![A limit open for editing, with its period, amount, and downgrade and block thresholds](../../assets/limit-editor.png)
 
 Saving a limit turns enforcement on and rewrites the config file, which drops any comments in it.
 The gateway must be watching the same file. If the two could disagree, name it for both:

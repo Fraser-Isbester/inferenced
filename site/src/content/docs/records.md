@@ -28,6 +28,10 @@ far. These are kept as JSON in the `metadata` column:
 
 Gemini and Ollama requests have only `message_count`.
 
+Click a request in the [dashboard](../dashboard/) to see its details. This one is sample data:
+
+![A request open in the live feed, showing its commands, working directory, files and tool calls as JSON](../../assets/request.png)
+
 ## Artifacts
 
 When an agent creates something with a link or a name, the `artifacts` table records it once, with

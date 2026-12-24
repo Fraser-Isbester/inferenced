@@ -5,12 +5,16 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && labs-links inferenced",
-    "cli": "labs-cli-docs ../bin/inferenced src/content/docs/cli.md"
+    "cli": "labs-cli-docs ../bin/inferenced src/content/docs/cli.md",
+    "screenshots": "node screenshots/take.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.4",
     "astro": "^7.5.3",
-    "labs": "git+https://github.com/Fraser-Isbester/labs.git#b4a2235de31cca2eb96b548cf47fe414984e8c42",
+    "labs": "git+https://github.com/Fraser-Isbester/labs.git#44488197db60bfe5407973903a9e835115557333",
     "wrangler": "^4.177.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
   }
 }

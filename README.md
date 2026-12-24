@@ -258,6 +258,8 @@ task build      # -> bin/inferenced
 task run -- serve --port=8766
 ```
 
+The website is in `site/` and needs Node 24. `task site:dev` serves it, `task site:docs` regenerates the command reference and `task site:screenshots` retakes its screenshots.
+
 ## Roadmap
 
 - Telemetry control plane: ingest events, aggregate spend, push policy/config down to each gateway.
