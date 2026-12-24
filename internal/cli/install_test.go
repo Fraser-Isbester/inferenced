@@ -46,6 +46,17 @@ var _ = Describe("servicePath", func() {
 		Expect(got).To(Equal(link))
 	})
 
+	It("uses the PATH link when its target has a versioned name", func() {
+		versioned := filepath.Join(root, "Cellar", "inferenced-0.1.0")
+		writeExecutable(versioned)
+		Expect(os.Remove(link)).To(Succeed())
+		Expect(os.Symlink(versioned, link)).To(Succeed())
+		GinkgoT().Setenv("PATH", filepath.Join(root, "bin"))
+		got, err := servicePath(versioned)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(got).To(Equal(link))
+	})
+
 	It("keeps the resolved executable when PATH finds a different binary", func() {
 		other := filepath.Join(root, "other", "inferenced")
 		writeExecutable(other)

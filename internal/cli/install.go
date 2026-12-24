@@ -20,6 +20,9 @@ const serviceLabel = "com.fraser-isbester.inferenced"
 // systemdUnitName is the systemd user unit filename managed by install/uninstall.
 const systemdUnitName = "inferenced.service"
 
+// commandName is the command users run, looked up on PATH by install.
+const commandName = "inferenced"
+
 // init registers the install and uninstall commands.
 func init() {
 	register(newInstallCmd)
@@ -94,7 +97,7 @@ func resolveBinaryPath() (string, error) {
 	return servicePath(exe)
 }
 
-// servicePath returns the path the service unit runs for exe. When the command
+// servicePath returns the path the service unit runs for exe. When inferenced
 // found on PATH leads to the same file as exe, that path is used as is: it is
 // the stable link a package manager such as Homebrew repoints on upgrade,
 // whereas exe's resolved path names one versioned install. Otherwise it is the
@@ -109,7 +112,9 @@ func servicePath(exe string) (string, error) {
 		abs = resolved
 	}
 
-	onPath, err := exec.LookPath(filepath.Base(abs))
+	// Look up the command name, not the resolved file's, which a package
+	// manager may version.
+	onPath, err := exec.LookPath(commandName)
 	if err != nil {
 		return abs, nil
 	}
