@@ -50,14 +50,8 @@ The replacement must exist at the same provider: `gpt-4o` cannot become a Claude
 
 A blocked request is not sent to the provider. The client gets an error in its own provider's format:
 
-```json
-{
-  "type": "error",
-  "error": {
-    "type": "invalid_request_error",
-    "message": "inferenced: developer \"maya\" exceeded $25/day (spent $30.12)"
-  }
-}
+```json wrap
+{"error":{"message":"inferenced: developer \"maya\" exceeded $25/day (spent $30.12)","type":"invalid_request_error"},"type":"error"}
 ```
 
 The status is 402, which agents show as a billing problem. Change it with `block_status`, but avoid

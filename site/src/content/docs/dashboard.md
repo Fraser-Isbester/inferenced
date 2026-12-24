@@ -11,6 +11,9 @@ It reads the ledger directly, so it works whether or not the gateway is running.
 
 ![The dashboard, with one developer near a daily limit, recent pull requests and commits, and spend by model](../../assets/dashboard.png)
 
+A screenshot of the running dashboard with sample data. The people, requests and pull requests are
+made up.
+
 - **Users and teams** shows spend against each limit. The mark on the bar is where downgrading
   starts and its end is where blocking starts. Click a row to set or remove a limit.
 - **AI-produced artifacts** lists the pull requests, commits, issues and releases agents created.

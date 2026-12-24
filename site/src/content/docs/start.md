@@ -49,6 +49,14 @@ inferenced spend --period day
 ```text
 inferenced spend  period: day (since 2026-12-23 00:00)
 
+By developer
+  DEVELOPER   COST      REQUESTS
+  maya        $23.0875  150
+
+By team
+  TEAM      COST      REQUESTS
+  platform  $23.0875  150
+
 By model
   MODEL              COST      REQUESTS
   claude-opus-4-5    $19.7725  64
@@ -59,8 +67,7 @@ By model
 TOTAL  $23.0875  150 requests
 ```
 
-It also breaks the total down by developer and team. `inferenced ui` shows the same and more [in a
-browser](../dashboard/).
+This is real output from sample data. `inferenced ui` shows spend [in a browser](../dashboard/).
 
 ## Run as a service
 
