@@ -1,0 +1,41 @@
+---
+title: Configuration
+description: Where the file is read from, and every setting with its default.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import example from "../../../../inferenced.example.yaml?raw";
+
+Everything has a default, so a file is optional.
+
+## Where it is read from
+
+The first that exists:
+
+1. the file given with `--config`, which must exist
+2. `inferenced.yaml` in the current directory
+3. `$XDG_CONFIG_HOME/inferenced/config.yaml`
+4. `~/.config/inferenced/config.yaml`
+
+The [background service](../start/#keep-it-running) has no useful current directory, so use the last
+one for it.
+
+| Command | |
+| --- | --- |
+| `inferenced config init` | Write a starter file |
+| `inferenced config path` | Print which file is in use |
+| `inferenced config show` | Print the file as understood. `null` and empty values mean the default |
+| `inferenced config validate` | Check that it loads and its limits make sense |
+
+A setting with a misspelled name is ignored without a warning. Check `config show` if one seems to
+have no effect.
+
+The listening port can also be set with `--port`, or with the `PORT` variable. The flag wins over the
+variable, and the variable over the file.
+
+## Every setting
+
+This is [`inferenced.example.yaml`](https://github.com/Fraser-Isbester/inferenced/blob/main/inferenced.example.yaml)
+from the source, with example providers and limits filled in.
+
+<Code code={example} lang="yaml" wrap />

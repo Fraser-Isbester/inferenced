@@ -6,6 +6,8 @@
 
 > **Status:** early spike. The metering core, provider seam, layered pricing (live + custom sheets), and local spend enforcement are working; the control plane and transparent interception are on the roadmap.
 
+**Documentation:** [fraser.isbester.com/labs/inferenced](https://fraser.isbester.com/labs/inferenced/)
+
 ## How it works
 
 ```text

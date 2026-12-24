@@ -1,0 +1,86 @@
+---
+title: What a cost means
+description: How tokens become dollars, where prices come from and what is left out.
+---
+
+import prices from "../../../../internal/pricing/default.json";
+
+```text
+cost = input tokens × input price + output tokens × output price
+```
+
+Token counts come from the provider's response. When it reports none, they are estimated at four
+characters to a token and the record is marked approximate. Failed requests are recorded at $0.
+
+## What it leaves out
+
+The result is an estimate, not your bill.
+
+- **Cached input is not priced.** Anthropic reports cached tokens separately, and inferenced ignores
+  them. Agents such as Claude Code send most of their context from the cache, so **the true cost can
+  be much higher than the one shown**. OpenAI counts cached tokens as ordinary input, so there the
+  estimate is too high instead.
+- **Token-counting calls are priced.** Anthropic's `count_tokens` is free, but is recorded with the
+  estimated cost of its input.
+- **Discounts and plans are unknown.** On a subscription, the cost is what the same tokens would be
+  at the listed price.
+
+Set limits with that in mind, and compare a day's total with your provider's own usage page.
+
+## Where prices come from
+
+The first of these that knows the model:
+
+1. your own price sheet
+2. [models.dev](https://models.dev), a community list, fetched when the gateway starts and kept for 24
+   hours. If the fetch fails, the last copy is used
+3. the defaults built into the binary
+
+An exact model name wins, then the longest name contained in the model's, then `default`. So
+`gpt-4o-mini` is never priced as `gpt-4o`.
+
+## Your own price sheet
+
+```yaml
+# prices.yaml, in dollars for a million tokens
+anthropic:
+  default: { input_per_1m: 3, output_per_1m: 15 }
+  opus: { input_per_1m: 5, output_per_1m: 25 }
+```
+
+```yaml
+# config.yaml
+pricing:
+  sheet: "/etc/inferenced/prices.yaml"
+```
+
+With a sheet, models.dev is not used. Anything the sheet does not cover falls to the defaults.
+
+To stay off the network without a sheet:
+
+```yaml
+pricing:
+  remote: { enabled: false }
+```
+
+## Built-in defaults
+
+Dollars for a million tokens. These cover model families and go out of date; they are the last resort.
+
+<table>
+  <thead>
+    <tr><th>Provider</th><th>Model contains</th><th>Input</th><th>Output</th></tr>
+  </thead>
+  <tbody>
+    {Object.entries(prices).flatMap(([provider, models]) =>
+      Object.entries(models).map(([model, price]) => (
+        <tr>
+          <td>{provider}</td>
+          <td>{model === "default" ? "anything else" : <code>{model}</code>}</td>
+          <td>{price.input_per_1m}</td>
+          <td>{price.output_per_1m}</td>
+        </tr>
+      )),
+    )}
+  </tbody>
+</table>

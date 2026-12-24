@@ -25,3 +25,26 @@ jobs:
 
       - name: Vet, lint, and test
         run: task check
+
+  cli-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - run: go build -o bin/inferenced ./cmd/inferenced
+
+      - name: The command reference matches --help
+        working-directory: site
+        run: |
+          npm ci
+          npm run cli -- --check
