@@ -1,0 +1,11 @@
+# The gateway in the screenshots. take.mjs fills in the storage path.
+developer: { id: maya, team: platform }
+storage: { path: LEDGER }
+pricing: { remote: { enabled: false } }
+enforcement:
+  enabled: true
+  downgrade:
+    - { match: opus, to: claude-sonnet-4-5 }
+  limits:
+    - { scope: developer, id: maya, period: day, limit_usd: 25, downgrade_at: 0.8, block_at: 1.2 }
+    - { scope: team, id: platform, period: month, limit_usd: 600 }

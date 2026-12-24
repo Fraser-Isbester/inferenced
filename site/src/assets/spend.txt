@@ -1,0 +1,18 @@
+inferenced spend  period: day (since 2026-12-24 00:00)
+
+By developer            
+  DEVELOPER   COST      REQUESTS
+  maya        $23.0875  150
+
+By team               
+  TEAM      COST      REQUESTS
+  platform  $23.0875  150
+
+By model                       
+  MODEL              COST      REQUESTS
+  claude-opus-4-5    $19.7725  64
+  claude-sonnet-4-5  $2.8202   44
+  gpt-4o             $0.3139   14
+  claude-haiku-4-5   $0.1809   28
+
+TOTAL  $23.0875  150 requests

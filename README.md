@@ -6,6 +6,8 @@
 
 > **Status:** early spike. The metering core, provider seam, layered pricing (live + custom sheets), and local spend enforcement are working; the control plane and transparent interception are on the roadmap.
 
+**Documentation:** [fraser.isbester.com/labs/inferenced](https://fraser.isbester.com/labs/inferenced/)
+
 ## How it works
 
 ```text
@@ -255,6 +257,8 @@ task lint       # golangci-lint
 task build      # -> bin/inferenced
 task run -- serve --port=8766
 ```
+
+The website is in `site/` and needs Node 24. `task site:dev` serves it, `task site:docs` regenerates the command reference and `task site:screenshots` retakes its screenshots.
 
 ## Roadmap
 

@@ -50,3 +50,31 @@ tasks:
       - task: vet
       - task: lint
       - task: test
+
+  site:deps:
+    internal: true
+    dir: site
+    cmds:
+      - npm ci
+    sources:
+      - package-lock.json
+    generates:
+      - node_modules/.package-lock.json
+
+  site:dev:
+    desc: Serve the website locally
+    deps: [site:deps]
+    cmds:
+      - npm --prefix site run dev
+
+  site:docs:
+    desc: Regenerate the command reference from --help
+    deps: [build, site:deps]
+    cmds:
+      - npm --prefix site run cli
+
+  site:screenshots:
+    desc: Retake the website's screenshots from the running dashboard
+    deps: [site:deps]
+    cmds:
+      - npm --prefix site run screenshots
