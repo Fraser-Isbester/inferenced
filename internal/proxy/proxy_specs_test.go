@@ -13,6 +13,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	"github.com/Fraser-Isbester/inferenced/internal/pricing"
 	"github.com/Fraser-Isbester/inferenced/internal/provider"
 	"github.com/Fraser-Isbester/inferenced/internal/provider/anthropic"
 	"github.com/Fraser-Isbester/inferenced/internal/proxy"
@@ -238,6 +239,60 @@ var _ = Describe("Proxy end-to-end", func() {
 		ev, _ := sink.last()
 		Expect(ev.Status).To(Equal(http.StatusTooManyRequests))
 		Expect(ev.CostUSD).To(Equal(0.0)) // non-2xx is recorded but not billed
+	})
+})
+
+var _ = Describe("Anthropic count_tokens", func() {
+	It("forwards the call unchanged and records it at $0 (issue #35)", func() {
+		const upstreamBody = `{"input_tokens":100000}`
+		var gotPath, gotBody string
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			gotPath = r.URL.Path
+			b, _ := io.ReadAll(r.Body)
+			gotBody = string(b)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_, _ = io.WriteString(w, upstreamBody)
+		}))
+		defer upstream.Close()
+
+		upURL, err := url.Parse(upstream.URL)
+		Expect(err).NotTo(HaveOccurred())
+
+		reg := provider.NewRegistry()
+		reg.Register(anthropic.New())
+		sink := &capturingSink{}
+		rp := proxy.New(reg, sink, proxy.Options{Pricing: pricing.NewResolver(pricing.Default())})
+		rp.Transport = &redirectTransport{target: upURL, base: http.DefaultTransport}
+
+		proxySrv := httptest.NewServer(rp)
+		defer proxySrv.Close()
+
+		reqBody := `{"model":"claude-sonnet-4-5","messages":[{"role":"user","content":"` +
+			strings.Repeat("a", 400000) + `"}]}`
+		req, err := http.NewRequest(http.MethodPost, proxySrv.URL+"/v1/messages/count_tokens",
+			strings.NewReader(reqBody))
+		Expect(err).NotTo(HaveOccurred())
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("anthropic-version", "2023-06-01")
+
+		resp, err := http.DefaultClient.Do(req)
+		Expect(err).NotTo(HaveOccurred())
+		defer func() { _ = resp.Body.Close() }()
+		got, err := io.ReadAll(resp.Body)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(resp.StatusCode).To(Equal(http.StatusOK))
+		Expect(string(got)).To(Equal(upstreamBody))
+		Expect(gotPath).To(Equal("/v1/messages/count_tokens"))
+		Expect(gotBody).To(Equal(reqBody))
+
+		Eventually(func() bool { _, ok := sink.last(); return ok }).Should(BeTrue())
+		ev, _ := sink.last()
+		Expect(ev.Path).To(Equal("/v1/messages/count_tokens"))
+		Expect(ev.Model).To(Equal("claude-sonnet-4-5"))
+		Expect(ev.InputTokens).To(Equal(0))
+		Expect(ev.OutputTokens).To(Equal(0))
+		Expect(ev.CostUSD).To(Equal(0.0))
 	})
 })
 
