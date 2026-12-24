@@ -61,9 +61,29 @@ var _ = Describe("Sheet.Cost", func() {
 		sheet := pricing.NewSheet(map[string]map[string]pricing.Price{
 			"anthropic": {"sonnet": {InputPer1M: 3, OutputPer1M: 15}},
 		})
-		cost, ok := sheet.Cost("anthropic", "claude-sonnet-4-5", 1_000_000, 2_000_000)
+		cost, ok := sheet.Cost("anthropic", "claude-sonnet-4-5", pricing.Tokens{Input: 1_000_000, Output: 2_000_000})
 		Expect(ok).To(BeTrue())
 		Expect(cost).To(BeNumerically("~", 3+30, 1e-9))
+	})
+
+	It("prices cached input at the sheet's cache rates when it has them", func() {
+		sheet := pricing.NewSheet(map[string]map[string]pricing.Price{
+			"anthropic": {"sonnet": {InputPer1M: 3, OutputPer1M: 15, CacheReadPer1M: 0.5, CacheWritePer1M: 4}},
+		})
+		cost, ok := sheet.Cost("anthropic", "claude-sonnet-4-5",
+			pricing.Tokens{Input: 3_000_000, CacheRead: 1_000_000, CacheWrite: 1_000_000})
+		Expect(ok).To(BeTrue())
+		Expect(cost).To(BeNumerically("~", 3+0.5+4, 1e-9))
+	})
+
+	It("falls back to the standard multipliers when the cache rates are unset", func() {
+		sheet := pricing.NewSheet(map[string]map[string]pricing.Price{
+			"anthropic": {"sonnet": {InputPer1M: 3, OutputPer1M: 15}},
+		})
+		cost, ok := sheet.Cost("anthropic", "claude-sonnet-4-5",
+			pricing.Tokens{Input: 110_100, CacheRead: 100_000, CacheWrite: 10_000, Output: 500})
+		Expect(ok).To(BeTrue())
+		Expect(cost).To(BeNumerically("~", 0.0753, 1e-9))
 	})
 })
 
@@ -90,25 +110,25 @@ var _ = Describe("Resolver", func() {
 		r := pricing.NewResolver(high, low)
 
 		// High-priority sheet wins for opus.
-		cost, ok := r.Price("anthropic", "claude-opus-4-5", 1_000_000, 0)
+		cost, ok := r.Price("anthropic", "claude-opus-4-5", pricing.Tokens{Input: 1_000_000})
 		Expect(ok).To(BeTrue())
 		Expect(cost).To(BeNumerically("~", 99, 1e-9))
 
 		// Falls through to the embedded default for haiku (not in the high sheet).
-		cost, ok = r.Price("anthropic", "claude-haiku-4-5", 1_000_000, 0)
+		cost, ok = r.Price("anthropic", "claude-haiku-4-5", pricing.Tokens{Input: 1_000_000})
 		Expect(ok).To(BeTrue())
 		Expect(cost).To(BeNumerically("~", 0.8, 1e-9))
 	})
 
 	It("reports a miss when no sheet prices the model", func() {
 		r := pricing.NewResolver(pricing.Default())
-		_, ok := r.Price("cohere", "command-r", 100, 100)
+		_, ok := r.Price("cohere", "command-r", pricing.Tokens{Input: 100, Output: 100})
 		Expect(ok).To(BeFalse())
 	})
 
 	It("is safe to call on a nil resolver", func() {
 		var r *pricing.Resolver
-		_, ok := r.Price("anthropic", "opus", 1, 1)
+		_, ok := r.Price("anthropic", "opus", pricing.Tokens{Input: 1, Output: 1})
 		Expect(ok).To(BeFalse())
 	})
 })

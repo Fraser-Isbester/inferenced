@@ -64,13 +64,19 @@ func New(reg *provider.Registry, sink telemetry.Sink, opts Options) *httputil.Re
 
 	// priceOf prefers the layered price resolver and falls back to the
 	// provider's built-in price when the resolver has no entry for the model.
-	priceOf := func(p provider.Provider, model string, inTok, outTok int) float64 {
+	// The built-in price is linear in each count, so its per-1M rates price
+	// cached input the same way a sheet without cache rates does.
+	priceOf := func(p provider.Provider, model string, t pricing.Tokens) float64 {
 		if opts.Pricing != nil {
-			if cost, ok := opts.Pricing.Price(p.Name(), model, inTok, outTok); ok {
+			if cost, ok := opts.Pricing.Price(p.Name(), model, t); ok {
 				return cost
 			}
 		}
-		return p.Price(model, inTok, outTok)
+		builtin := pricing.Price{
+			InputPer1M:  p.Price(model, 1_000_000, 0),
+			OutputPer1M: p.Price(model, 0, 1_000_000),
+		}
+		return builtin.Cost(t)
 	}
 
 	rp.Rewrite = func(pr *httputil.ProxyRequest) {
@@ -228,7 +234,12 @@ func New(reg *provider.Registry, sink telemetry.Sink, opts Options) *httputil.Re
 			// rate-limit or a 4xx error) are still recorded for observability but
 			// contribute $0, so retries and failures never inflate enforced spend.
 			if ev.Status >= 200 && ev.Status < 300 {
-				ev.CostUSD = priceOf(p, model, ev.InputTokens, ev.OutputTokens)
+				ev.CostUSD = priceOf(p, model, pricing.Tokens{
+					Input:      ev.InputTokens,
+					Output:     ev.OutputTokens,
+					CacheRead:  u.CacheReadTokens,
+					CacheWrite: u.CacheWriteTokens,
+				})
 			}
 			ev.DurationMs = time.Since(start).Milliseconds()
 			sink.Emit(*ev)

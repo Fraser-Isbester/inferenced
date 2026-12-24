@@ -32,13 +32,50 @@ import (
 var defaultSheetJSON []byte
 
 // Price is the per-1M-token cost in USD for a model (or a provider default).
-// Cache prices are optional (zero means unspecified) and are recorded for
-// forward use; cost computation currently uses only input and output tokens.
+// Cache prices are optional: zero means unspecified, and cached input is then
+// priced at the input price times CacheReadMultiplier or CacheWriteMultiplier.
 type Price struct {
 	InputPer1M      float64 `json:"input_per_1m" yaml:"input_per_1m"`
 	OutputPer1M     float64 `json:"output_per_1m" yaml:"output_per_1m"`
 	CacheReadPer1M  float64 `json:"cache_read_per_1m,omitempty" yaml:"cache_read_per_1m,omitempty"`
 	CacheWritePer1M float64 `json:"cache_write_per_1m,omitempty" yaml:"cache_write_per_1m,omitempty"`
+}
+
+// Anthropic's standard prompt-cache multipliers on the input price, used when
+// a price leaves the cache rate unspecified. A cache write is priced at the
+// 5-minute rate.
+const (
+	CacheReadMultiplier  = 0.1
+	CacheWriteMultiplier = 1.25
+)
+
+// Tokens is the token usage of one request. Input counts all input tokens,
+// cached ones included; CacheRead and CacheWrite are the parts of Input that
+// were read from and written to the prompt cache.
+type Tokens struct {
+	Input      int
+	Output     int
+	CacheRead  int
+	CacheWrite int
+}
+
+// Cost returns the cost in USD of t at this price. Uncached input is priced at
+// the input rate, cache reads and writes at their own rates when set and
+// otherwise at the input rate times the standard multiplier.
+func (p Price) Cost(t Tokens) float64 {
+	readPer1M := p.CacheReadPer1M
+	if readPer1M == 0 {
+		readPer1M = p.InputPer1M * CacheReadMultiplier
+	}
+	writePer1M := p.CacheWritePer1M
+	if writePer1M == 0 {
+		writePer1M = p.InputPer1M * CacheWriteMultiplier
+	}
+	uncached := max(t.Input-t.CacheRead-t.CacheWrite, 0)
+	return (float64(uncached)*p.InputPer1M +
+		float64(t.CacheRead)*readPer1M +
+		float64(t.CacheWrite)*writePer1M +
+		float64(t.Output)*p.OutputPer1M) / 1e6
 }
 
 // Sheet is a price lookup keyed by provider name, then by a lowercase model
@@ -104,15 +141,14 @@ func (s *Sheet) Lookup(provider, model string) (Price, bool) {
 	return Price{}, false
 }
 
-// Cost returns the input+output cost in USD for the given provider/model and
-// token counts. The bool mirrors Lookup: false when the sheet cannot price it.
-func (s *Sheet) Cost(provider, model string, inTok, outTok int) (float64, bool) {
+// Cost returns the cost in USD of t for the given provider/model (see
+// Price.Cost). The bool mirrors Lookup: false when the sheet cannot price it.
+func (s *Sheet) Cost(provider, model string, t Tokens) (float64, bool) {
 	p, ok := s.Lookup(provider, model)
 	if !ok {
 		return 0, false
 	}
-	cost := float64(inTok)/1e6*p.InputPer1M + float64(outTok)/1e6*p.OutputPer1M
-	return cost, true
+	return p.Cost(t), true
 }
 
 // Empty reports whether the sheet prices nothing.
@@ -167,12 +203,12 @@ func NewResolver(sheets ...*Sheet) *Resolver {
 // Price returns the cost in USD for the provider/model, consulting each sheet in
 // priority order. The bool is false when no sheet prices the model, signaling
 // the caller to fall back to the provider's built-in price.
-func (r *Resolver) Price(provider, model string, inTok, outTok int) (float64, bool) {
+func (r *Resolver) Price(provider, model string, t Tokens) (float64, bool) {
 	if r == nil {
 		return 0, false
 	}
 	for _, s := range r.sheets {
-		if cost, ok := s.Cost(provider, model, inTok, outTok); ok {
+		if cost, ok := s.Cost(provider, model, t); ok {
 			return cost, true
 		}
 	}

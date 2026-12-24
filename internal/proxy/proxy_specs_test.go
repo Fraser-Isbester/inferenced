@@ -3,6 +3,7 @@ package proxy_test
 import (
 	"bytes"
 	"compress/gzip"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -240,6 +241,72 @@ var _ = Describe("Proxy end-to-end", func() {
 		Expect(ev.Status).To(Equal(http.StatusTooManyRequests))
 		Expect(ev.CostUSD).To(Equal(0.0)) // non-2xx is recorded but not billed
 	})
+})
+
+// cachedUsage is the usage from issue #34: most of the input comes from the
+// prompt cache. With the built-in claude-sonnet-4-5 prices ($3 in, $15 out),
+// 0.1x for cache reads and 1.25x for cache writes, it costs
+// 100*3 + 100000*0.3 + 10000*3.75 + 500*15 per 1M = $0.0753.
+const cachedUsage = `{"input_tokens":100,"cache_read_input_tokens":100000,"cache_creation_input_tokens":10000,"output_tokens":500}`
+
+const cachedStream = "event: message_start\n" +
+	`data: {"type":"message_start","message":{"usage":{"input_tokens":100,"cache_read_input_tokens":100000,"cache_creation_input_tokens":10000,"output_tokens":1}}}` + "\n\n" +
+	"event: content_block_delta\n" +
+	`data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Hello"}}` + "\n\n" +
+	"event: message_delta\n" +
+	`data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":500}}` + "\n\n" +
+	"event: message_stop\n" +
+	`data: {"type":"message_stop"}` + "\n\n"
+
+var _ = Describe("Anthropic prompt cache tokens (issue #34)", func() {
+	DescribeTable("counts and prices cached input",
+		func(contentType, upstreamBody string, stream bool, opts proxy.Options) {
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", contentType)
+				w.WriteHeader(http.StatusOK)
+				_, _ = io.WriteString(w, upstreamBody)
+			}))
+			defer upstream.Close()
+			upURL, err := url.Parse(upstream.URL)
+			Expect(err).NotTo(HaveOccurred())
+
+			reg := provider.NewRegistry()
+			reg.Register(anthropic.New())
+			sink := &capturingSink{}
+			rp := proxy.New(reg, sink, opts)
+			rp.Transport = &redirectTransport{target: upURL, base: http.DefaultTransport}
+			proxySrv := httptest.NewServer(rp)
+			defer proxySrv.Close()
+
+			reqBody := fmt.Sprintf(`{"model":"claude-sonnet-4-5","stream":%t,"messages":[{"role":"user","content":"Hi"}]}`, stream)
+			req, err := http.NewRequest(http.MethodPost, proxySrv.URL+"/v1/messages", strings.NewReader(reqBody))
+			Expect(err).NotTo(HaveOccurred())
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("anthropic-version", "2023-06-01")
+
+			resp, err := http.DefaultClient.Do(req)
+			Expect(err).NotTo(HaveOccurred())
+			defer func() { _ = resp.Body.Close() }()
+			got, err := io.ReadAll(resp.Body)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(string(got)).To(Equal(upstreamBody))
+
+			Eventually(func() bool { _, ok := sink.last(); return ok }).Should(BeTrue())
+			ev, _ := sink.last()
+			Expect(ev.InputTokens).To(Equal(110_100))
+			Expect(ev.OutputTokens).To(Equal(500))
+			Expect(ev.TokensApproximated).To(BeFalse())
+			Expect(ev.CostUSD).To(BeNumerically("~", 0.0753, 1e-9))
+		},
+		Entry("buffered JSON, built-in price sheet", "application/json",
+			`{"type":"message","usage":`+cachedUsage+`}`, false,
+			proxy.Options{Pricing: pricing.NewResolver(pricing.Default())}),
+		Entry("SSE stream, built-in price sheet", "text/event-stream",
+			cachedStream, true,
+			proxy.Options{Pricing: pricing.NewResolver(pricing.Default())}),
+		Entry("SSE stream, provider fallback price", "text/event-stream",
+			cachedStream, true, proxy.Options{}),
+	)
 })
 
 var _ = Describe("Anthropic count_tokens", func() {

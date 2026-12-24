@@ -40,8 +40,12 @@ type RequestInfo struct {
 
 // Usage holds the token accounting for a single inference response.
 type Usage struct {
-	// InputTokens is the number of prompt/input tokens.
+	// InputTokens is the number of prompt/input tokens, cached ones included.
 	InputTokens int
+	// CacheReadTokens and CacheWriteTokens are the parts of InputTokens read
+	// from and written to the prompt cache, for providers that report them.
+	CacheReadTokens  int
+	CacheWriteTokens int
 	// OutputTokens is the number of completion/output tokens.
 	OutputTokens int
 	// Approximated is true when any field was estimated rather than reported
