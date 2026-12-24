@@ -1,13 +1,13 @@
 ---
 title: Get started
-description: Install inferenced, point an agent at it and see what it spends.
+description: Install inferenced, connect an agent and check spend.
 ---
 
 inferenced is one binary. Your agent talks to it instead of the model API; it forwards each request
-with your own key and records what came back. There is no account and no server to run.
+with your own key and records what came back. No account is needed.
 
-It is early software. Read [what the cost leaves out](../cost/#what-it-leaves-out) before you rely
-on the numbers.
+It is early software. See [known inaccuracies](../cost/#known-inaccuracies) before relying on
+the cost figures.
 
 ## Install
 
@@ -25,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/Fraser-Isbester/inferenced/main/ins
 
 Set `INFERENCED_VERSION` to a tag to pick a release, or `INFERENCED_BIN` to pick the directory.
 
-## Run it
+## Run the gateway
 
 ```sh
 inferenced serve
@@ -40,7 +40,7 @@ claude
 
 Other agents and APIs are on [Connect a client](../clients/).
 
-## See what it cost
+## Check spend
 
 ```sh
 inferenced spend --period day
@@ -62,7 +62,7 @@ TOTAL  $23.0875  150 requests
 It also breaks the total down by developer and team. `inferenced ui` shows the same and more [in a
 browser](../dashboard/).
 
-## Keep it running
+## Run as a service
 
 First write a config file where the service will look for it:
 
@@ -87,4 +87,5 @@ go direct.
 
 ## Next
 
-[Set a limit](../limits/).
+- [Connect other clients](../clients/)
+- [Set limits](../limits/)

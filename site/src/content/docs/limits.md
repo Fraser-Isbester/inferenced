@@ -1,9 +1,9 @@
 ---
 title: Set limits
-description: Move to a cheaper model at one threshold and stop at another.
+description: Switch to a cheaper model or block requests when spend reaches a threshold.
 ---
 
-Limits live in the [configuration file](../configuration/#where-it-is-read-from). This one gives you
+Limits live in the [configuration file](../configuration/#file-location). This one gives you
 $25 a day, moves to cheaper models at $20 and stops at $30:
 
 ```yaml
@@ -21,7 +21,7 @@ enforcement:
 Check it with `inferenced config validate`. A running gateway picks up changes to `enforcement`
 within about two seconds. Everything else in the file needs a restart.
 
-## A limit
+## Limit fields
 
 | Field | Meaning |
 | --- | --- |
@@ -48,7 +48,7 @@ The replacement must exist at the same provider: `gpt-4o` cannot become a Claude
 
 ## Blocking
 
-A blocked request never leaves your machine. The client gets an error in its own provider's format:
+A blocked request is not sent to the provider. The client gets an error in its own provider's format:
 
 ```json
 {
@@ -63,7 +63,7 @@ A blocked request never leaves your machine. The client gets an error in its own
 The status is 402, which agents show as a billing problem. Change it with `block_status`, but avoid
 401 and 403, which make Claude Code ask you to log in, and 429, which clients retry.
 
-## Try it first
+## Dry run
 
 With `action: warn`, nothing is changed or stopped. The gateway only logs what it would have done:
 
@@ -73,10 +73,10 @@ enforcement:
   action: warn
 ```
 
-## What limits do not promise
+## Caveats
 
 - Spend is counted when a response finishes, so requests already running can go past the limit.
 - If the ledger cannot be read, requests are allowed.
-- Limits cover what passes through this gateway. They know nothing of other machines, or of a client
-  that goes direct.
-- They are only as good as the [cost estimate](../cost/).
+- Limits cover what passes through this gateway. Other machines, and clients that
+  connect directly, are not counted.
+- They use the [cost estimate](../cost/), including its inaccuracies.

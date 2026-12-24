@@ -3,7 +3,7 @@ title: Connect a client
 description: The base URL for each API, and how to add any OpenAI-compatible endpoint.
 ---
 
-Change the client's base URL and nothing else. Your key passes through untouched.
+Change the client's base URL. Your API key is passed through.
 
 | API | Point the client at |
 | --- | --- |
@@ -13,7 +13,7 @@ Change the client's base URL and nothing else. Your key passes through untouched
 | Gemini | `http://127.0.0.1:8766`, in the client's own setting |
 | Ollama | `http://127.0.0.1:8766`, in the client's own setting |
 
-## What is metered
+## Supported requests
 
 | Provider | Requests |
 | --- | --- |

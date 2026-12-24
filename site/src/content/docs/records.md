@@ -1,6 +1,6 @@
 ---
-title: What is recorded
-description: Everything the ledger holds, and how to query or turn it off.
+title: Recorded data
+description: What the ledger stores, and how to query, move or disable it.
 ---
 
 Every request is one row in a SQLite file on your machine:
@@ -42,7 +42,7 @@ the developer and the request that first showed it.
 Links are read from the command's output, so looking at a pull request does not count as making one.
 GitHub, GitLab, Bitbucket and Jira links are told apart by the `source` column.
 
-## Query it
+## Queries
 
 ```sh
 sqlite3 ~/.local/share/inferenced/inferenced.db
@@ -73,7 +73,7 @@ The `events` columns are `request_id`, `ts_unix_ms`, `developer_id`, `team`, `cl
 `duration_ms`, `trace_id`, `span_id` and `metadata`. `request_id` starts again with each run of the
 gateway, so it is not unique by itself.
 
-## Move it or turn it off
+## Storage settings
 
 ```yaml
 storage:
@@ -81,5 +81,5 @@ storage:
   enabled: false
 ```
 
-Limits need the ledger, so turning enforcement on brings it back. Nothing is ever deleted from it; to
+Limits need the ledger, so turning enforcement on brings it back. Old rows are not deleted. To
 start over, stop the gateway and delete the file.

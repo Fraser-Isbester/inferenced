@@ -24,7 +24,7 @@ otel:
 
 If `endpoint` or `headers` is left out, the standard `OTEL_EXPORTER_OTLP_*` variables apply.
 
-## The span
+## Span attributes
 
 It is named `chat <model>`, comes from the service `inferenced`, and has the request's real start and
 end times. If the client sent a `traceparent` header, the span joins that trace.

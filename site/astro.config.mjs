@@ -4,9 +4,9 @@ import { defineConfig } from "astro/config";
 export default defineConfig(
   site("inferenced", {
     sidebar: [
-      { label: "Use it", items: ["start", "clients", "limits", "dashboard", "otel"] },
-      { label: "Understand it", items: ["how", "cost", "records"] },
-      { label: "Look it up", items: ["configuration", "cli"] },
+      { label: "Guides", items: ["start", "clients", "limits", "dashboard", "otel"] },
+      { label: "Concepts", items: ["how", "cost", "records"] },
+      { label: "Reference", items: ["configuration", "cli"] },
     ],
   }),
 );

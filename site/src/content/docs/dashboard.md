@@ -1,6 +1,6 @@
 ---
-title: The dashboard
-description: Spend, limits, live requests and what the agents produced, in a browser.
+title: Dashboard
+description: View spend, limits, requests and artifacts in a browser.
 ---
 
 ```sh

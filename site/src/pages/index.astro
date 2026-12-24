@@ -6,10 +6,10 @@ import dashboard from "../assets/dashboard.png";
 const card = await getImage({ src: dashboard, width: 1200, format: "jpg" });
 ---
 
-<Entry title="Put a budget on your coding agents." install="brew install --cask fraser-isbester/tap/inferenced" image={card.src}>
+<Entry title="Track and limit what coding agents spend." install="brew install --cask fraser-isbester/tap/inferenced" image={card.src}>
   <p>
-    inferenced is a gateway on your own machine, between your agents and the model APIs. It prices
-    every request, and at the limit you set it moves to a cheaper model or stops.
+    inferenced is a local gateway between your coding agents and the model APIs. It estimates the cost
+    of each request, and can switch to a cheaper model or block requests at a limit you set.
   </p>
   <Image
     slot="picture"

@@ -5,7 +5,7 @@ description: Every command and option.
 
 `serve` runs the gateway. `spend` and `ui` read the ledger and work without it.
 
-`--config` works with every command. Without it, the file is [looked for](../configuration/#where-it-is-read-from).
+`--config` works with every command. Without it, the file is [looked for](../configuration/#file-location).
 
 <!-- Generated from --help by labs-cli-docs. Do not edit below. -->
 
