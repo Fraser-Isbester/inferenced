@@ -85,5 +85,5 @@ storage:
   enabled: false
 ```
 
-Limits need the ledger, so turning enforcement on brings it back. Old rows are not deleted. To
-start over, stop the gateway and delete the file.
+Limits need the ledger, so a gateway that starts with enforcement on opens it anyway. Old rows are
+not deleted. To start over, stop the gateway and delete the file.

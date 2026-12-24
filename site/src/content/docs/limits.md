@@ -21,6 +21,9 @@ enforcement:
 Check it with `inferenced config validate`. A running gateway picks up changes to `enforcement`
 within about two seconds. Everything else in the file needs a restart.
 
+If you turned the ledger off with `storage.enabled: false`, restart after turning enforcement on. The
+ledger is only opened at startup, and without it every limit sees $0 spent.
+
 ## Limit fields
 
 | Field | Meaning |
