@@ -6,8 +6,16 @@ description: How costs are calculated, price sources and known inaccuracies.
 import prices from "../../../../internal/pricing/default.json";
 
 ```text
-cost = input tokens × input price + output tokens × output price
+cost = uncached input tokens × input price
+     + cache read tokens × cache read price
+     + cache write tokens × cache write price
+     + output tokens × output price
 ```
+
+Anthropic reports input read from and written to its prompt cache separately, and those tokens are
+counted as input. A price without its own cache rates uses Anthropic's standard multipliers on the
+input price: 0.1× for cache reads and 1.25× for cache writes. The built-in prices have no cache
+rates; models.dev usually does.
 
 Token counts come from the provider's response. When it reports none, they are estimated at four
 characters to a token and the record is marked approximate. Failed requests are recorded at $0, and
@@ -17,10 +25,13 @@ so are calls to Anthropic's free `count_tokens`.
 
 The result is an estimate and will differ from your bill.
 
-- **Cached input is not priced.** Anthropic reports cached tokens separately, and inferenced ignores
-  them. Agents such as Claude Code send most of their context from the cache, so **the true cost can
-  be much higher than the one shown**. OpenAI counts cached tokens as ordinary input, so there the
-  estimate is too high instead.
+- **Every cache write is priced at the 5-minute rate.** 1-hour cache writes cost 2× input, not
+  1.25×, so they are priced too low. Without a cache read rate from models.dev or your sheet, models
+  with cheaper cache reads are priced too high.
+- **Cached input is not counted on Bedrock.** Bedrock reports it separately, and inferenced ignores
+  it there, so the cost shown can be much lower than the true one.
+- **OpenAI cached input is priced as ordinary input.** OpenAI includes cached tokens in its input
+  count, so there the estimate is too high.
 - **Discounts and plans are unknown.** On a subscription, the cost is what the same tokens would be
   at the listed price.
 
@@ -44,8 +55,10 @@ An exact model name wins, then the longest name contained in the model's, then `
 # prices.yaml, in dollars for a million tokens
 anthropic:
   default: { input_per_1m: 3, output_per_1m: 15 }
-  opus: { input_per_1m: 5, output_per_1m: 25 }
+  opus: { input_per_1m: 5, output_per_1m: 25, cache_read_per_1m: 0.5, cache_write_per_1m: 6.25 }
 ```
+
+`cache_read_per_1m` and `cache_write_per_1m` are optional; without them, the multipliers above apply.
 
 ```yaml
 # config.yaml

@@ -298,10 +298,13 @@ type streamEvent struct {
 	Usage *usagePayload `json:"usage"`
 }
 
-// usagePayload mirrors the Anthropic "usage" object.
+// usagePayload mirrors the Anthropic "usage" object. input_tokens counts only
+// the uncached input; cached input is reported in the two cache fields.
 type usagePayload struct {
-	InputTokens  int `json:"input_tokens"`
-	OutputTokens int `json:"output_tokens"`
+	InputTokens              int `json:"input_tokens"`
+	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
+	CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
+	OutputTokens             int `json:"output_tokens"`
 }
 
 // streamParser accumulates token usage from an Anthropic response as its bytes
@@ -309,11 +312,16 @@ type usagePayload struct {
 type streamParser struct {
 	sse bool
 
-	buf     bytes.Buffer
-	chars   int
-	inTok   int
-	outTok  int
-	haveUse bool
+	buf        bytes.Buffer
+	chars      int
+	inTok      int
+	cacheRead  int
+	cacheWrite int
+	outTok     int
+	haveUse    bool
+	// outReported is set once a final usage (message_delta's, or a buffered
+	// body's) arrives. Before that, outTok is message_start's placeholder.
+	outReported bool
 }
 
 // Write consumes response bytes. For SSE it processes complete lines as they
@@ -361,33 +369,39 @@ func (p *streamParser) processData(data []byte) {
 		return // Never panic on malformed JSON; skip the event.
 	}
 
-	// message_start carries the authoritative input token count (and an initial
-	// output token count) in message.usage.
+	// message_start carries the authoritative input token counts (and an
+	// initial output token count) in message.usage.
 	if e.Message != nil && e.Message.Usage != nil {
-		if e.Message.Usage.InputTokens > 0 {
-			p.inTok = e.Message.Usage.InputTokens
-			p.haveUse = true
-		}
-		if e.Message.Usage.OutputTokens > 0 {
-			p.outTok = e.Message.Usage.OutputTokens
-			p.haveUse = true
-		}
+		p.fold(e.Message.Usage)
 	}
 
 	// message_delta carries the cumulative output token count in usage.
 	if e.Usage != nil {
-		if e.Usage.InputTokens > 0 {
-			p.inTok = e.Usage.InputTokens
-			p.haveUse = true
-		}
-		if e.Usage.OutputTokens > 0 {
-			p.outTok = e.Usage.OutputTokens
-			p.haveUse = true
-		}
+		p.fold(e.Usage)
+		p.outReported = true
 	}
 
 	if e.Delta != nil {
 		p.chars += len(e.Delta.Text)
+	}
+}
+
+// fold records the non-zero counts of a usage payload. Streamed counts are
+// cumulative, so a later value replaces an earlier one.
+func (p *streamParser) fold(u *usagePayload) {
+	for _, f := range []struct {
+		dst *int
+		n   int
+	}{
+		{&p.inTok, u.InputTokens},
+		{&p.cacheRead, u.CacheReadInputTokens},
+		{&p.cacheWrite, u.CacheCreationInputTokens},
+		{&p.outTok, u.OutputTokens},
+	} {
+		if f.n > 0 {
+			*f.dst = f.n
+			p.haveUse = true
+		}
 	}
 }
 
@@ -401,17 +415,29 @@ func (p *streamParser) Finish() provider.Usage {
 		var e streamEvent
 		if err := json.Unmarshal(p.buf.Bytes(), &e); err == nil && e.Usage != nil {
 			p.inTok = e.Usage.InputTokens
+			p.cacheRead = e.Usage.CacheReadInputTokens
+			p.cacheWrite = e.Usage.CacheCreationInputTokens
 			p.outTok = e.Usage.OutputTokens
 			p.haveUse = true
+			p.outReported = true
 		}
 	}
 
 	if p.haveUse {
-		return provider.Usage{
-			InputTokens:  p.inTok,
-			OutputTokens: p.outTok,
-			Approximated: false,
+		// Anthropic's total input is the uncached input plus both cache counts.
+		u := provider.Usage{
+			InputTokens:      p.inTok + p.cacheRead + p.cacheWrite,
+			CacheReadTokens:  p.cacheRead,
+			CacheWriteTokens: p.cacheWrite,
+			OutputTokens:     p.outTok,
 		}
+		// A stream cut before its final usage still produced the text seen so
+		// far; don't count less output than that.
+		if !p.outReported && p.chars/4 > u.OutputTokens {
+			u.OutputTokens = p.chars / 4
+			u.Approximated = true
+		}
+		return u
 	}
 
 	return provider.Usage{

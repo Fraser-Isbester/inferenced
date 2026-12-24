@@ -81,6 +81,24 @@ var _ = Describe("StreamParser", func() {
 		Expect(u.OutputTokens).To(Equal(2)) // 8 chars / 4
 	})
 
+	It("counts cache tokens as input and estimates output when a stream ends before its final usage", func() {
+		const stream = "event: message_start\n" +
+			`data: {"type":"message_start","message":{"usage":{"input_tokens":0,"cache_read_input_tokens":1000,"cache_creation_input_tokens":200,"output_tokens":0}}}` + "\n\n" +
+			"event: content_block_delta\n" +
+			`data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"12345678"}}` + "\n\n"
+
+		p := anthropic.New().NewStreamParser("text/event-stream")
+		_, err := io.Copy(p, strings.NewReader(stream))
+		Expect(err).NotTo(HaveOccurred())
+
+		u := p.Finish()
+		Expect(u.InputTokens).To(Equal(1200))
+		Expect(u.CacheReadTokens).To(Equal(1000))
+		Expect(u.CacheWriteTokens).To(Equal(200))
+		Expect(u.OutputTokens).To(Equal(2)) // 8 chars / 4
+		Expect(u.Approximated).To(BeTrue())
+	})
+
 	It("surfaces usage from a buffered (non-stream) JSON response", func() {
 		const body = `{"usage":{"input_tokens":20,"output_tokens":5}}`
 
