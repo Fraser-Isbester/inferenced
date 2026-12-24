@@ -70,8 +70,10 @@ service does not run in your directory, so it never sees an `inferenced.yaml` th
 | Logs | `~/Library/Logs/inferenced/` | `journalctl --user -u inferenced` |
 | Remove | `inferenced uninstall` | `inferenced uninstall` |
 
-Run `inferenced install` again after every upgrade. The service points at the exact binary that
-installed it, which Homebrew replaces.
+The service runs `inferenced` by the path your shell finds it at, such as Homebrew's link, when that
+is the binary you ran `install` with, so it keeps working after an upgrade. A service installed by an
+older version points at the exact binary, which Homebrew replaces: run `inferenced install` once more.
+If `inferenced` on your `PATH` is a different binary, the service runs the one you installed it with.
 
 While the service is stopped, agents pointed at it cannot reach their model. Unset the base URL to
 go direct.

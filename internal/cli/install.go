@@ -20,6 +20,9 @@ const serviceLabel = "com.fraser-isbester.inferenced"
 // systemdUnitName is the systemd user unit filename managed by install/uninstall.
 const systemdUnitName = "inferenced.service"
 
+// commandName is the command users run, looked up on PATH by install.
+const commandName = "inferenced"
+
 // init registers the install and uninstall commands.
 func init() {
 	register(newInstallCmd)
@@ -84,22 +87,57 @@ func uninstallService(out io.Writer) error {
 	}
 }
 
-// resolveBinaryPath returns the absolute, symlink-resolved path of the running
-// executable so the service unit points at a stable, unambiguous location.
+// resolveBinaryPath returns the path the service unit runs for the running
+// executable (see servicePath).
 func resolveBinaryPath() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return "", fmt.Errorf("resolve executable: %w", err)
 	}
+	return servicePath(exe)
+}
+
+// servicePath returns the path the service unit runs for exe. When inferenced
+// found on PATH leads to the same file as exe, that path is used as is: it is
+// the stable link a package manager such as Homebrew repoints on upgrade,
+// whereas exe's resolved path names one versioned install. Otherwise it is the
+// absolute, symlink-resolved path of exe.
+func servicePath(exe string) (string, error) {
 	abs, err := filepath.Abs(exe)
 	if err != nil {
 		return "", fmt.Errorf("resolve absolute path of %s: %w", exe, err)
 	}
-	// Follow symlinks (e.g. a Homebrew shim) to the real binary when possible.
+	// Follow symlinks to the real binary when possible.
 	if resolved, err := filepath.EvalSymlinks(abs); err == nil {
 		abs = resolved
 	}
+
+	// Look up the command name, not the resolved file's, which a package
+	// manager may version.
+	onPath, err := exec.LookPath(commandName)
+	if err != nil {
+		return abs, nil
+	}
+	if onPath, err = filepath.Abs(onPath); err != nil {
+		return abs, nil
+	}
+	if sameFile(onPath, abs) {
+		return onPath, nil
+	}
 	return abs, nil
+}
+
+// sameFile reports whether a and b, with symlinks followed, are the same file.
+func sameFile(a, b string) bool {
+	ai, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	bi, err := os.Stat(b)
+	if err != nil {
+		return false
+	}
+	return os.SameFile(ai, bi)
 }
 
 // launchdPlistTemplate is the launchd agent definition. The verbs are: Label,
