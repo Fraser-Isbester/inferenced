@@ -64,19 +64,22 @@ func New(reg *provider.Registry, sink telemetry.Sink, opts Options) *httputil.Re
 
 	// priceOf prefers the layered price resolver and falls back to the
 	// provider's built-in price when the resolver has no entry for the model.
-	// The built-in price is linear in each count, so its per-1M rates price
-	// cached input the same way a sheet without cache rates does.
+	// Uncached input and output are priced in one built-in call; cached input,
+	// when there is any, at the built-in input rate times the standard cache
+	// multipliers, as a sheet without cache rates does.
 	priceOf := func(p provider.Provider, model string, t pricing.Tokens) float64 {
 		if opts.Pricing != nil {
 			if cost, ok := opts.Pricing.Price(p.Name(), model, t); ok {
 				return cost
 			}
 		}
-		builtin := pricing.Price{
-			InputPer1M:  p.Price(model, 1_000_000, 0),
-			OutputPer1M: p.Price(model, 0, 1_000_000),
+		cached := t.CacheRead + t.CacheWrite
+		cost := p.Price(model, max(t.Input-cached, 0), t.Output)
+		if cached > 0 {
+			in := pricing.Price{InputPer1M: p.Price(model, 1_000_000, 0)}
+			cost += in.Cost(pricing.Tokens{Input: cached, CacheRead: t.CacheRead, CacheWrite: t.CacheWrite})
 		}
-		return builtin.Cost(t)
+		return cost
 	}
 
 	rp.Rewrite = func(pr *httputil.ProxyRequest) {

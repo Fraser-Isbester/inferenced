@@ -319,6 +319,9 @@ type streamParser struct {
 	cacheWrite int
 	outTok     int
 	haveUse    bool
+	// outReported is set once a final usage (message_delta's, or a buffered
+	// body's) arrives. Before that, outTok is message_start's placeholder.
+	outReported bool
 }
 
 // Write consumes response bytes. For SSE it processes complete lines as they
@@ -375,6 +378,7 @@ func (p *streamParser) processData(data []byte) {
 	// message_delta carries the cumulative output token count in usage.
 	if e.Usage != nil {
 		p.fold(e.Usage)
+		p.outReported = true
 	}
 
 	if e.Delta != nil {
@@ -415,18 +419,25 @@ func (p *streamParser) Finish() provider.Usage {
 			p.cacheWrite = e.Usage.CacheCreationInputTokens
 			p.outTok = e.Usage.OutputTokens
 			p.haveUse = true
+			p.outReported = true
 		}
 	}
 
 	if p.haveUse {
 		// Anthropic's total input is the uncached input plus both cache counts.
-		return provider.Usage{
+		u := provider.Usage{
 			InputTokens:      p.inTok + p.cacheRead + p.cacheWrite,
 			CacheReadTokens:  p.cacheRead,
 			CacheWriteTokens: p.cacheWrite,
 			OutputTokens:     p.outTok,
-			Approximated:     false,
 		}
+		// A stream cut before its final usage still produced the text seen so
+		// far; don't count less output than that.
+		if !p.outReported && p.chars/4 > u.OutputTokens {
+			u.OutputTokens = p.chars / 4
+			u.Approximated = true
+		}
+		return u
 	}
 
 	return provider.Usage{
