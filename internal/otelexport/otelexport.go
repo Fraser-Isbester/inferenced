@@ -12,6 +12,7 @@ package otelexport
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -46,13 +47,25 @@ type Exporter struct {
 	tracer trace.Tracer
 }
 
+// withTracesPath adds the OTLP traces path to an endpoint URL that has none.
+// Since otlptracehttp 1.45, WithEndpointURL sends to the URL's path as given,
+// so "http://collector:4318" would post to "/" instead of "/v1/traces".
+func withTracesPath(endpoint string) string {
+	u, err := url.Parse(endpoint)
+	if err != nil || (u.Path != "" && u.Path != "/") {
+		return endpoint
+	}
+	u.Path = "/v1/traces"
+	return u.String()
+}
+
 // New builds an Exporter with a batching OTLP/HTTP span exporter. The caller
 // must call Shutdown to flush buffered spans before exit.
 func New(ctx context.Context, cfg Config) (*Exporter, error) {
 	opts := []otlptracehttp.Option{}
 	if cfg.Endpoint != "" {
 		if strings.Contains(cfg.Endpoint, "://") {
-			opts = append(opts, otlptracehttp.WithEndpointURL(cfg.Endpoint))
+			opts = append(opts, otlptracehttp.WithEndpointURL(withTracesPath(cfg.Endpoint)))
 		} else {
 			opts = append(opts, otlptracehttp.WithEndpoint(cfg.Endpoint))
 		}

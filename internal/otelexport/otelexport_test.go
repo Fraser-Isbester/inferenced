@@ -1,6 +1,10 @@
 package otelexport
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -81,5 +85,40 @@ var _ = Describe("Exporter.Emit", func() {
 
 		s := sr.Ended()[0]
 		Expect(s.Parent().IsValid()).To(BeFalse())
+	})
+})
+
+var _ = Describe("New endpoint", func() {
+	// exportPath sends one span through New and returns the request path the
+	// collector saw.
+	exportPath := func(endpoint func(base string) string) string {
+		paths := make(chan string, 4)
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			paths <- r.URL.Path
+		}))
+		DeferCleanup(srv.Close)
+
+		ctx := context.Background()
+		e, err := New(ctx, Config{Endpoint: endpoint(srv.URL), Insecure: true})
+		Expect(err).NotTo(HaveOccurred())
+		e.Emit(telemetry.Event{TimestampUnixMs: 1_000, DurationMs: 10, Provider: "openai", Model: "gpt-4o", Status: 200})
+		Expect(e.Shutdown(ctx)).To(Succeed())
+
+		var got string
+		Eventually(paths).Should(Receive(&got))
+		return got
+	}
+
+	It("sends to /v1/traces when the endpoint URL has no path", func() {
+		Expect(exportPath(func(b string) string { return b })).To(Equal("/v1/traces"))
+		Expect(exportPath(func(b string) string { return b + "/" })).To(Equal("/v1/traces"))
+	})
+
+	It("sends to /v1/traces for a host:port endpoint", func() {
+		Expect(exportPath(func(b string) string { return strings.TrimPrefix(b, "http://") })).To(Equal("/v1/traces"))
+	})
+
+	It("keeps an endpoint URL's own path", func() {
+		Expect(exportPath(func(b string) string { return b + "/otlp/v1/traces" })).To(Equal("/otlp/v1/traces"))
 	})
 })
