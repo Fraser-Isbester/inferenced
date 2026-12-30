@@ -43,7 +43,8 @@ The first of these that knows the model:
 
 1. your own price sheet
 2. [models.dev](https://models.dev), a community list, fetched when the gateway starts and kept for 24
-   hours. If the fetch fails, the last copy is used
+   hours in `$XDG_CACHE_HOME/inferenced/pricing.json`, or `~/.cache/inferenced/pricing.json`. If the
+   fetch fails, the last copy is used
 3. the defaults built into the binary
 
 An exact model name wins, then the longest name contained in the model's, then `default`. So

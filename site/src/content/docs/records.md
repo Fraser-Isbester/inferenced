@@ -77,6 +77,9 @@ The `events` columns are `request_id`, `ts_unix_ms`, `developer_id`, `team`, `cl
 `duration_ms`, `trace_id`, `span_id` and `metadata`. `request_id` starts again with each run of the
 gateway, so it is not unique by itself.
 
+`input_tokens` includes input read from and written to Anthropic's prompt cache. The cache counts are
+used to work out `cost_usd` and are not stored in columns of their own.
+
 ## Storage settings
 
 ```yaml
