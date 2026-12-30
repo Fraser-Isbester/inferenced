@@ -18,8 +18,8 @@ input price: 0.1× for cache reads and 1.25× for cache writes. The built-in pri
 rates; models.dev usually does.
 
 Token counts come from the provider's response. When it reports none, they are estimated at four
-characters to a token and the record is marked approximate. Failed requests are recorded at $0, and
-so are calls to Anthropic's free `count_tokens`.
+characters to a token and the record is marked approximate. Requests that do not return a 2xx status
+are recorded at $0, and so are calls to Anthropic's free `count_tokens`.
 
 ## Known inaccuracies
 
@@ -67,7 +67,8 @@ pricing:
   sheet: "/etc/inferenced/prices.yaml"
 ```
 
-With a sheet, models.dev is not used. Anything the sheet does not cover falls to the defaults.
+With a sheet, models.dev is not used. Anything the sheet does not cover falls to the defaults. If the
+sheet cannot be read, the gateway does not start.
 
 To stay off the network without a sheet:
 
