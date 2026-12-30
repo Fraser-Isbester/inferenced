@@ -28,8 +28,9 @@ header so that it can read the response, unless the header is part of an AWS sig
 ## Attribution
 
 `developer.id` and `developer.team` in the config, when set. Otherwise the developer is the first 12
-characters of the SHA-256 of the API key, and the team is `unknown`. A key that rotates makes a new
-developer each time, so set an id if yours does.
+characters of the SHA-256 of the API key, and the team is `unknown`. For Bedrock, the AWS access key
+ID is hashed. A request with no key, such as one to a local Ollama, is recorded as `anonymous`. A key
+that rotates makes a new developer each time, so set an id if yours does.
 
 ## Security
 

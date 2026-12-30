@@ -17,7 +17,7 @@ Change the client's base URL. Your API key is passed through.
 
 | Provider | Requests |
 | --- | --- |
-| Anthropic | Messages |
+| Anthropic | Messages. Token counting (`/v1/messages/count_tokens`) is forwarded and recorded at $0 |
 | OpenAI | Chat Completions, Responses, Embeddings |
 | Gemini | `generateContent`, `streamGenerateContent` |
 | Vertex AI | Gemini, Claude and the OpenAI-style endpoints, sent to the region in the path |

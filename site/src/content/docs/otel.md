@@ -11,6 +11,9 @@ otel:
 
 Each request becomes one span, sent as OTLP over HTTP. gRPC is not supported.
 
+`endpoint` is a `host:port` or a full URL. A URL with no path is sent to `/v1/traces`; a URL with
+a path is used as written.
+
 For a hosted backend, turn TLS on. It is off by default, even for an `https://` endpoint:
 
 ```yaml
@@ -26,8 +29,8 @@ If `endpoint` or `headers` is left out, the standard `OTEL_EXPORTER_OTLP_*` vari
 
 ## Span attributes
 
-It is named `chat <model>`, comes from the service `inferenced`, and has the request's real start and
-end times. If the client sent a `traceparent` header, the span joins that trace.
+It is named `chat <model>`, comes from the service `inferenced` with the build version as
+`service.version`, and has the request's real start and end times. If the client sent a `traceparent` header, the span joins that trace.
 
 | Attribute | Value |
 | --- | --- |

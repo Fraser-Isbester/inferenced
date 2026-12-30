@@ -33,7 +33,7 @@ ledger is only opened at startup, and without it every limit sees $0 spent.
 | `period` | `day` and `month` restart on the local calendar. `rolling` looks back over `window` |
 | `window` | Required for `rolling`, such as `168h` |
 | `limit_usd` | The budget. The thresholds are fractions of it |
-| `downgrade_at` | Where requests move to a cheaper model. Leave out to never do that |
+| `downgrade_at` | Where requests move to a cheaper model. Must be below `block_at`. Leave out to never do that |
 | `block_at` | Where requests stop. 1.0 if left out |
 
 `"*"` is one shared budget, not one each: it adds up everybody's spend on this gateway. To give

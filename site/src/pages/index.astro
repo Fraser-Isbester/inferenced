@@ -1,10 +1,14 @@
 ---
 import Entry from "labs/theme/Entry.astro";
-import { getImage, Image } from "astro:assets";
+import { getImage } from "astro:assets";
 import dashboard from "../assets/dashboard.png";
 import phone from "../assets/dashboard-phone.png";
 
 const card = await getImage({ src: dashboard, width: 1200, format: "png" });
+// One <picture>, not the theme's wide and narrow pair: the capture is the largest thing on the page,
+// so it loads eagerly, and a hidden second <img> would then be downloaded as well.
+const wide = await getImage({ src: dashboard, widths: [1152, 2304] });
+const narrow = await getImage({ src: phone, widths: [480, 960] });
 const alt =
   "The inferenced dashboard. One developer has spent $23 of a $25 daily limit and is being moved to a cheaper model; the team is at 25% of its monthly limit.";
 ---
@@ -19,8 +23,25 @@ const alt =
     and can switch to a cheaper model or block requests at a limit you set.
   </p>
   <Fragment slot="picture">
-    <Image class="wide" src={dashboard} widths={[1152, 2304]} sizes="(max-width: 74rem) 95vw, 72rem" loading="eager" alt={alt} />
-    <Image class="narrow" src={phone} widths={[480, 960]} sizes="95vw" loading="eager" alt={alt} />
+    <picture>
+      <source
+        media="(max-width: 40rem)"
+        srcset={narrow.srcSet.attribute}
+        sizes="95vw"
+        width={narrow.attributes.width}
+        height={narrow.attributes.height}
+      />
+      <img
+        src={wide.src}
+        srcset={wide.srcSet.attribute}
+        sizes="(max-width: 74rem) 95vw, 72rem"
+        width={wide.attributes.width}
+        height={wide.attributes.height}
+        alt={alt}
+        fetchpriority="high"
+        decoding="async"
+      />
+    </picture>
   </Fragment>
   <Fragment slot="caption"><code>inferenced ui</code>, the dashboard, with sample data.</Fragment>
 </Entry>

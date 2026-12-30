@@ -8,6 +8,7 @@ inferenced ui     # http://127.0.0.1:8788
 ```
 
 It reads the ledger directly, so it works whether or not the gateway is running.
+Use `--port` to listen on a different port.
 
 ![The dashboard, with one developer near a daily limit, recent pull requests and commits, and spend by model](../../assets/dashboard.png)
 
