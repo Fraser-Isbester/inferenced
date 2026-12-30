@@ -31,7 +31,19 @@ A setting with a misspelled name is ignored without a warning. Check `config sho
 have no effect.
 
 The listening port can also be set with `--port`, or with the `PORT` variable. The flag wins over the
-variable, and the variable over the file.
+variable, and the variable over the file. Both set only the port: the address becomes
+`127.0.0.1:<port>`, whatever host `listen` names in the file.
+
+## Environment variables and default paths
+
+| Variable | Effect |
+| --- | --- |
+| `PORT` | Listening port for `serve`. Overrides `listen` from the file |
+| `XDG_CONFIG_HOME` | Where the config file is looked for: `$XDG_CONFIG_HOME/inferenced/config.yaml` |
+| `XDG_DATA_HOME` | Default `storage.path`: `$XDG_DATA_HOME/inferenced/inferenced.db`, or `~/.local/share/inferenced/inferenced.db` when unset |
+| `XDG_CACHE_HOME` | Default `pricing.remote.cache_path`: `$XDG_CACHE_HOME/inferenced/pricing.json`, or `~/.cache/inferenced/pricing.json` when unset |
+
+With no file and no variables set, the gateway listens on `127.0.0.1:8766`.
 
 ## All settings
 
