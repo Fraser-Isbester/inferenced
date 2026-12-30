@@ -28,6 +28,12 @@ curl -fsSL https://raw.githubusercontent.com/Fraser-Isbester/inferenced/main/ins
 
 Set `INFERENCED_VERSION` to a tag to pick a release, or `INFERENCED_BIN` to pick the directory.
 
+Check that it is on your `PATH`:
+
+```sh
+inferenced version
+```
+
 ## Run the gateway
 
 ```sh
@@ -51,7 +57,8 @@ inferenced spend --period day
 
 <Code code={spend} lang="text" />
 
-This is real output from sample data. `inferenced ui` shows spend [in a browser](../dashboard/).
+This is real output from sample data. `--period` takes `day`, `month` or `rolling`, and defaults
+to `month`. `inferenced ui` shows spend [in a browser](../dashboard/).
 
 ## Run as a service
 
